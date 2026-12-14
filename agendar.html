@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Agendar horário — Barbearia Vintage</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="landing-body">
@@ -44,13 +45,14 @@
 
     <div class="field">
       <label for="c-nome">Seu nome</label>
-      <input type="text" id="c-nome" placeholder="Como podemos te chamar?">
+      <input type="text" id="c-nome" autocomplete="name" placeholder="Como podemos te chamar?">
     </div>
     <div class="field">
       <label for="c-telefone">WhatsApp</label>
-      <input type="tel" id="c-telefone" placeholder="81 99999-0000">
+      <input type="tel" id="c-telefone" inputmode="tel" autocomplete="tel" placeholder="81 99999-0000">
     </div>
 
+    <p class="form-erro hidden" id="dados-erro" role="alert"></p>
     <button class="btn btn-primary btn-block" id="btn-confirmar">Confirmar agendamento</button>
     <button class="btn btn-ghost btn-block" style="margin-top:10px;" id="btn-voltar-horario">Voltar</button>
   </div>
@@ -65,7 +67,16 @@
       <p>Guardamos seu horário. Aqui está a mensagem de confirmação:</p>
     </div>
     <div class="wa-preview" id="wa-preview-final"></div>
+    <div class="success-actions">
+      <button class="btn btn-primary btn-block" id="btn-copiar-confirmacao">Copiar confirmação</button>
+      <a class="btn btn-ghost btn-block" id="link-whatsapp-confirmacao" target="_blank" rel="noopener">Enviar no WhatsApp</a>
+    </div>
     <button class="btn btn-ghost btn-block" style="margin-top:18px;" id="btn-novo-agendamento">Fazer outro agendamento</button>
+  </div>
+
+  <div class="book-footer">
+    <a href="index.html">← Voltar ao site</a>
+    <a href="app.html">É o dono? Abrir painel</a>
   </div>
 
 </div>

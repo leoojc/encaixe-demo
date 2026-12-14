@@ -5,6 +5,7 @@
 
 const Encaixe = (() => {
   const STORAGE_KEY = 'encaixe_agendamentos_v1';
+  const CONFIG_KEY = 'encaixe_config_v1';
 
   const NEGOCIO = {
     nome: 'Barbearia Vintage',
@@ -14,6 +15,30 @@ const Encaixe = (() => {
     almocoFim: '13:00',
     intervaloSlot: 30, // minutos
   };
+
+  // Nome do negócio editável em Ajustes (persistido em localStorage).
+  function carregarConfig() {
+    try {
+      const raw = localStorage.getItem(CONFIG_KEY);
+      if (!raw) return;
+      const cfg = JSON.parse(raw);
+      if (cfg && typeof cfg.nomeNegocio === 'string' && cfg.nomeNegocio.trim()) {
+        NEGOCIO.nome = cfg.nomeNegocio.trim();
+      }
+    } catch (e) { /* mantém o nome padrão */ }
+  }
+
+  function setNegocioNome(nome) {
+    const limpo = String(nome || '').trim();
+    if (!limpo) return false;
+    NEGOCIO.nome = limpo;
+    try {
+      localStorage.setItem(CONFIG_KEY, JSON.stringify({ nomeNegocio: limpo }));
+    } catch (e) { /* sem persistência, vale só nesta sessão */ }
+    return true;
+  }
+
+  carregarConfig();
 
   const SERVICOS = [
     { id: 'corte', nome: 'Corte masculino', duracao: 30, preco: 45 },
@@ -47,12 +72,47 @@ const Encaixe = (() => {
     return `${pad(h)}:${pad(m)}`;
   }
 
+  function agoraMinutos() {
+    const agora = new Date();
+    return agora.getHours() * 60 + agora.getMinutes();
+  }
+
   function servicoById(id) {
     return SERVICOS.find(s => s.id === id);
   }
 
   function uid() {
     return 'a' + Math.random().toString(36).slice(2, 9);
+  }
+
+  // ------------------------------------------------------------- telefone
+  function digitosTelefone(telefone) {
+    let d = String(telefone || '').replace(/\D/g, '');
+    if ((d.length === 12 || d.length === 13) && d.startsWith('55')) d = d.slice(2);
+    return d;
+  }
+
+  function telefoneValido(telefone) {
+    const d = digitosTelefone(telefone);
+    if (d.length !== 10 && d.length !== 11) return false;
+    const ddd = Number(d.slice(0, 2));
+    if (ddd < 11 || ddd > 99) return false;
+    if (d.length === 11 && d[2] !== '9') return false;
+    return true;
+  }
+
+  function formatarTelefone(telefone) {
+    const d = digitosTelefone(telefone);
+    if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+    if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+    return String(telefone || '');
+  }
+
+  function linkWhatsApp(telefone, mensagem) {
+    const d = digitosTelefone(telefone);
+    const numero = d ? '55' + d : '';
+    const texto = encodeURIComponent(mensagem || '');
+    return numero ? `https://wa.me/${numero}?text=${texto}` : `https://wa.me/?text=${texto}`;
   }
 
   function seed() {
@@ -96,9 +156,36 @@ const Encaixe = (() => {
       .sort((a, b) => timeToMinutes(a.hora) - timeToMinutes(b.hora));
   }
 
+  // Clientes únicos a partir dos agendamentos (chave: telefone ou nome).
+  function clientes() {
+    const mapa = new Map();
+    for (const a of load()) {
+      const chave = digitosTelefone(a.telefone) || String(a.cliente || '').trim().toLowerCase();
+      if (!chave) continue;
+      const atual = mapa.get(chave) || {
+        cliente: a.cliente, telefone: a.telefone || '', total: 0, ultimo: null,
+      };
+      atual.total += 1;
+      atual.cliente = a.cliente;
+      if (a.telefone) atual.telefone = a.telefone;
+      const quando = `${a.data} ${a.hora}`;
+      if (!atual.ultimo || quando > atual.ultimo) atual.ultimo = quando;
+      mapa.set(chave, atual);
+    }
+    return [...mapa.values()].sort((a, b) => String(a.cliente).localeCompare(String(b.cliente), 'pt-BR'));
+  }
+
   function add(appt) {
+    // Revalida a disponibilidade no momento da gravação (evita double
+    // booking quando o horário foi ocupado entre a escolha e a confirmação)
+    // e rejeita datas/horários passados. Retorna null se recusado.
+    const servico = servicoById(appt.servicoId);
+    const duracao = appt.duracao || (servico ? servico.duracao : 0);
+    if (!appt.data || !appt.hora || !duracao) return null;
+    if (!slotLivre(appt.data, timeToMinutes(appt.hora), duracao)) return null;
+
     const list = load();
-    const novo = { id: uid(), status: 'confirmado', ...appt };
+    const novo = { id: uid(), status: 'confirmado', ...appt, duracao };
     list.push(novo);
     save(list);
     return novo;
@@ -141,8 +228,18 @@ const Encaixe = (() => {
 
   function slotLivre(dateISO, minutoInicio, duracao, ignorarId = null) {
     const fimNovo = minutoInicio + duracao;
+    const abertura = timeToMinutes(NEGOCIO.horaAbertura);
     const fechamento = timeToMinutes(NEGOCIO.horaFechamento);
-    if (fimNovo > fechamento) return false;
+    const almocoIni = timeToMinutes(NEGOCIO.almocoInicio);
+    const almocoFim = timeToMinutes(NEGOCIO.almocoFim);
+
+    if (minutoInicio < abertura || fimNovo > fechamento) return false;
+    // A duração inteira precisa caber fora do almoço (12:00–13:00).
+    if (minutoInicio < almocoFim && fimNovo > almocoIni) return false;
+    // Nada de agendar no passado.
+    const hoje = todayISO();
+    if (dateISO < hoje) return false;
+    if (dateISO === hoje && minutoInicio <= agoraMinutos()) return false;
 
     const existentes = ocupados(dateISO).filter(a => a.id !== ignorarId);
     for (const a of existentes) {
@@ -172,11 +269,15 @@ const Encaixe = (() => {
       .sort((a, b) => a.ini - b.ini);
 
     function espacoAntes(min) {
-      let melhor = 0;
+      // Distância até o agendamento anterior MAIS PRÓXIMO (maior fim <= min).
+      // Gap 0 é encaixe perfeito (colado), não vira 999.
+      let fimMaisProximo = null;
       for (const o of ocupadosOrdenados) {
-        if (o.fim <= min) melhor = Math.max(melhor, min - o.fim);
+        if (o.fim <= min && (fimMaisProximo === null || o.fim > fimMaisProximo)) {
+          fimMaisProximo = o.fim;
+        }
       }
-      return melhor === 0 ? 999 : melhor;
+      return fimMaisProximo === null ? 999 : min - fimMaisProximo;
     }
     function espacoDepois(min, fim) {
       let melhor = 999;
@@ -193,8 +294,9 @@ const Encaixe = (() => {
       const fim = m + duracao;
       const antes = espacoAntes(m);
       const depois = espacoDepois(m, fim);
-      // Penaliza furos pequenos isolados (< 20min) que sobram de cada lado
-      const penalidade = (antes < 20 ? 40 : 0) + (depois < 20 ? 40 : 0);
+      // Penaliza só furos pequenos que SOBRAM (0 < espaço < 20min);
+      // espaço 0 é encaixe perfeito e não é penalizado.
+      const penalidade = ((antes > 0 && antes < 20) ? 40 : 0) + ((depois > 0 && depois < 20) ? 40 : 0);
       const pontuacao = -penalidade - Math.abs(antes - depois) * 0.1;
       if (pontuacao > melhorPontuacao) {
         melhorPontuacao = pontuacao;
@@ -220,7 +322,8 @@ const Encaixe = (() => {
     const faturamento = [...confirmados].reduce((sum, a) => sum + (a.preco || 0), 0);
 
     return {
-      totalAgendamentos: doDia.filter(a => a.status !== 'cancelado').length,
+      totalAgendamentos: confirmados.length,
+      totalRegistros: doDia.length,
       taxaOcupacao: ocupacao,
       cancelados: cancelados.length,
       concluidos: concluidos.length,
@@ -245,7 +348,8 @@ const Encaixe = (() => {
   return {
     NEGOCIO, SERVICOS,
     todayISO, addDays, timeToMinutes, minutesToTime,
-    servicoById, all, byDate, add, updateStatus, remove, reset,
-    slotsDisponiveis, sugestaoIA, statsDoDia, mensagemConfirmacao,
+    servicoById, all, byDate, clientes, add, updateStatus, remove, reset,
+    slotsDisponiveis, slotLivre, sugestaoIA, statsDoDia, mensagemConfirmacao,
+    setNegocioNome, telefoneValido, formatarTelefone, linkWhatsApp,
   };
 })();

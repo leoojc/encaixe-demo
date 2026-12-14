@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Painel — Encaixe</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -21,15 +22,15 @@
     </a>
 
     <nav class="app-nav">
-      <a href="app.html" class="active">
+      <a href="app.html" class="active" data-view-link="agenda" aria-current="page">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
         Agenda
       </a>
-      <a href="#" onclick="return false;">
+      <a href="#clientes" data-view-link="clientes">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c1.2-3.4 4-5 7-5s5.8 1.6 7 5"/></svg>
         Clientes
       </a>
-      <a href="#" onclick="return false;">
+      <a href="#ajustes" data-view-link="ajustes">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 13a7.9 7.9 0 0 0 0-2l2-1.5-2-3.4-2.3.9a8 8 0 0 0-1.7-1L15 3h-4l-.4 2.4a8 8 0 0 0-1.7 1l-2.3-.9-2 3.4L6.6 11a7.9 7.9 0 0 0 0 2l-2 1.5 2 3.4 2.3-.9c.5.4 1.1.8 1.7 1L11 21h4l.4-2.4c.6-.2 1.2-.6 1.7-1l2.3.9 2-3.4-2-1.5Z"/></svg>
         Ajustes
       </a>
@@ -41,7 +42,7 @@
   <main class="app-main">
     <div class="app-topline">
       <div>
-        <div class="app-title">Agenda<span id="negocio-nome"></span></div>
+        <h1 class="app-title" id="titulo-tela">Agenda<span id="negocio-nome"></span></h1>
       </div>
       <div class="date-nav">
         <button id="btn-prev" aria-label="Dia anterior">
@@ -58,33 +59,67 @@
       </button>
     </div>
 
-    <div class="stats-row">
-      <div class="stat-cell"><div class="value" id="stat-total">—</div><div class="label">agendamentos no dia</div></div>
-      <div class="stat-cell"><div class="value" id="stat-ocupacao">—</div><div class="label">taxa de ocupação</div></div>
-      <div class="stat-cell"><div class="value" id="stat-faturamento">—</div><div class="label">faturamento previsto</div></div>
-      <div class="stat-cell"><div class="value" id="stat-cancelados">—</div><div class="label">cancelamentos</div></div>
-    </div>
-
-    <div class="ai-card" id="ai-card">
-      <div class="ai-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M3 12h3M18 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/><circle cx="12" cy="12" r="3.4"/></svg>
+    <!-- ===================== VISÃO: AGENDA ===================== -->
+    <section id="view-agenda">
+      <div class="stats-row">
+        <div class="stat-cell"><div class="value" id="stat-total">—</div><div class="label">agendamentos no dia</div></div>
+        <div class="stat-cell"><div class="value" id="stat-ocupacao">—</div><div class="label">taxa de ocupação</div></div>
+        <div class="stat-cell"><div class="value" id="stat-faturamento">—</div><div class="label">faturamento previsto</div></div>
+        <div class="stat-cell"><div class="value" id="stat-cancelados">—</div><div class="label">cancelamentos</div></div>
       </div>
-      <div style="flex:1;">
-        <h4>Sugestão da Encaixe IA</h4>
-        <p id="ai-texto">Calculando o melhor horário livre do dia...</p>
-        <div class="actions">
-          <button class="btn btn-primary btn-sm" id="btn-usar-sugestao">Usar esse horário</button>
+
+      <div class="ai-card" id="ai-card">
+        <div class="ai-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M3 12h3M18 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/><circle cx="12" cy="12" r="3.4"/></svg>
+        </div>
+        <div style="flex:1;">
+          <h2>Sugestão do Encaixe IA</h2>
+          <p id="ai-texto">Calculando o melhor horário livre do dia...</p>
+          <div class="actions">
+            <button class="btn btn-primary btn-sm" id="btn-usar-sugestao">Usar esse horário</button>
+          </div>
         </div>
       </div>
-    </div>
 
-    <div class="panel">
-      <div class="panel-head">
-        <h3>Agendamentos do dia</h3>
-        <span class="made-by" id="contagem-label"></span>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Agendamentos do dia</h2>
+          <span class="made-by" id="contagem-label"></span>
+        </div>
+        <div class="agenda-list" id="agenda-list"></div>
       </div>
-      <div class="agenda-list" id="agenda-list"></div>
-    </div>
+    </section>
+
+    <!-- ===================== VISÃO: CLIENTES ===================== -->
+    <section id="view-clientes" class="hidden">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Clientes</h2>
+          <span class="made-by" id="clientes-contagem"></span>
+        </div>
+        <div class="agenda-list" id="clientes-list"></div>
+      </div>
+    </section>
+
+    <!-- ===================== VISÃO: AJUSTES ===================== -->
+    <section id="view-ajustes" class="hidden">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Ajustes do negócio</h2>
+        </div>
+        <div class="panel-body">
+          <form id="form-ajustes">
+            <div class="field">
+              <label for="ajuste-nome">Nome do negócio</label>
+              <input type="text" id="ajuste-nome" autocomplete="organization" placeholder="Ex.: Barbearia Vintage">
+            </div>
+            <button type="submit" class="btn btn-primary">Salvar nome</button>
+            <p class="ajuste-feedback" id="ajuste-feedback" role="status"></p>
+          </form>
+          <p class="ajustes-info" id="ajustes-info"></p>
+        </div>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -94,10 +129,10 @@
 
 <!-- ===================== MODAL NOVO AGENDAMENTO ===================== -->
 <div class="modal-overlay" id="modal-overlay">
-  <div class="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
     <div class="modal-head">
-      <h3>Novo agendamento</h3>
-      <button class="modal-close" id="modal-close">
+      <h2 id="modal-titulo">Novo agendamento</h2>
+      <button class="modal-close" id="modal-close" aria-label="Fechar">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
@@ -105,12 +140,12 @@
     <form id="form-agendamento">
       <div class="field">
         <label for="f-cliente">Nome do cliente</label>
-        <input type="text" id="f-cliente" required placeholder="Ex.: João Pereira">
+        <input type="text" id="f-cliente" required autocomplete="name" placeholder="Ex.: João Pereira">
       </div>
       <div class="field-row">
         <div class="field">
           <label for="f-telefone">WhatsApp</label>
-          <input type="tel" id="f-telefone" required placeholder="81 99999-0000">
+          <input type="tel" id="f-telefone" required inputmode="tel" autocomplete="tel" placeholder="81 99999-0000">
         </div>
         <div class="field">
           <label for="f-servico">Serviço</label>
@@ -129,10 +164,15 @@
       </div>
 
       <div class="field">
-        <label>Prévia da confirmação (WhatsApp)</label>
-        <div class="wa-preview" id="wa-preview">Preencha os dados pra ver a mensagem.</div>
+        <span class="field-label" id="wa-preview-label">Prévia da confirmação (WhatsApp)</span>
+        <div class="wa-preview" id="wa-preview" aria-labelledby="wa-preview-label">Preencha os dados pra ver a mensagem.</div>
+        <div class="wa-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-copiar-modal">Copiar confirmação</button>
+          <a class="btn btn-ghost btn-sm" id="link-wa-modal" target="_blank" rel="noopener">Enviar no WhatsApp</a>
+        </div>
       </div>
 
+      <p class="form-erro hidden" id="form-erro" role="alert"></p>
       <button type="submit" class="btn btn-primary btn-block">Confirmar agendamento</button>
     </form>
   </div>
